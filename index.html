@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your Life in Numbers</title>
+  <style>
+    :root{--bg:#0f172a;--card:#1e293b;--accent:#38bdf8;--good:#22c55e;--bad:#ef4444;}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,Arial;background:var(--bg);color:#e5e7eb}
+    .container{max-width:980px;margin:auto;padding:24px}
+    h1{text-align:center;margin:6px 0 18px}
+    .grid{display:grid;grid-template-columns:1fr;gap:16px}
+    @media(min-width:768px){.grid{grid-template-columns:1fr 1fr}}
+    .card{background:var(--card);padding:18px;border-radius:18px;box-shadow:0 10px 25px rgba(0,0,0,.25)}
+    input{width:100%;padding:12px;border-radius:10px;border:none;margin:8px 0;background:#0b1220;color:#e5e7eb}
+    button{width:100%;padding:12px;border-radius:12px;border:none;background:var(--accent);color:#04121a;font-weight:600;cursor:pointer;margin-top:8px}
+    button.secondary{background:#334155;color:#e5e7eb}
+    .row{display:flex;gap:10px}
+    .result{font-size:18px;margin:8px 0}
+    .good{color:var(--good)} .bad{color:var(--bad)}
+    .bar{height:10px;background:#0b1220;border-radius:999px;overflow:hidden;margin-top:6px}
+    .fill{height:100%;width:0%;background:var(--accent);transition:width .9s ease}
+    .big{font-size:28px;font-weight:700}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>⏳ Your Life in Numbers</h1>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Enter Your Details</h3>
+        <input type="number" id="age" placeholder="Your Age" />
+        <input type="number" id="startAge" placeholder="Age when you started using phone" />
+        <input type="number" id="screen" placeholder="Daily Screen Time (hours)" />
+        <input type="number" id="sleep" placeholder="Sleep Hours per Day" />
+        <input type="number" id="study" placeholder="Study Hours per Day" />
+
+        <div class="row">
+          <button onclick="analyze()">Analyze My Life</button>
+          <button class="secondary" onclick="resetAll()">Reset</button>
+        </div>
+      </div>
+
+      <div class="card" id="summary">
+        <h3>Summary</h3>
+        <p class="result">Fill details and click analyze.</p>
+      </div>
+    </div>
+
+    <div class="grid" style="margin-top:16px">
+      <div class="card">
+        <h3>Lifetime Breakdown</h3>
+        <div class="result">📱 Screen: <span class="big" id="screenYears">0</span> yrs
+          <div class="bar"><div id="barScreen" class="fill"></div></div>
+        </div>
+        <div class="result">😴 Sleep: <span class="big" id="sleepYears">0</span> yrs
+          <div class="bar"><div id="barSleep" class="fill"></div></div>
+        </div>
+        <div class="result">📚 Study: <span class="big" id="studyYears">0</span> yrs
+          <div class="bar"><div id="barStudy" class="fill"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Future by 60</h3>
+        <p class="result">📱 Screen by 60 : <b id="fScreen">0</b> yrs</p>
+        <p class="result">😴 Sleep by 60 : <b id="fSleep">0</b> yrs</p>
+        <p class="result">📚 Study by 60 : <b id="fStudy">0</b> yrs</p>
+        <p class="result">🧠 Personality : <b id="persona">-----</b></p>
+        <p class="result" id="advice"></p>
+        <p class="result" id="usageInfo"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function animateNumber(el, to){
+      let start = 0; const dur = 700; const step = 16; let t=0;
+      const inc = to/(dur/step);
+      const id = setInterval(()=>{ t+=step; start+=inc; if(t>=dur){start=to; clearInterval(id);} el.textContent = start.toFixed(1); }, step);
+    }
+
+    function pct(hours){ return Math.min(100, (hours/24)*100); }
+
+    function analyze(){
+      try{
+        const age = Number(document.getElementById('age').value);
+        const startAge = Number(document.getElementById('startAge').value);
+        const screen = Number(document.getElementById('screen').value);
+        const sleep = Number(document.getElementById('sleep').value);
+        const study = Number(document.getElementById('study').value);
+
+        if(age<=0 || startAge<0 || startAge>=age) throw 'Enter valid ages';
+        if(screen<0 || sleep<0 || study<0) throw 'Enter valid time values';
+
+        const usageYears = age - startAge;
+        const daysUsed = usageYears * 365;
+
+        const sY = (screen*daysUsed)/(24*365);
+        const slY = (sleep*age*365)/(24*365);
+        const stY = (study*age*365)/(24*365);
+
+        animateNumber(document.getElementById('screenYears'), sY);
+        animateNumber(document.getElementById('sleepYears'), slY);
+        animateNumber(document.getElementById('studyYears'), stY);
+
+        document.getElementById('barScreen').style.width = pct(screen)+'%';
+        document.getElementById('barSleep').style.width = pct(sleep)+'%';
+        document.getElementById('barStudy').style.width = pct(study)+'%';
+
+        const yearsLeft = Math.max(0, 60 - age);
+        const fScreen = sY + (screen*yearsLeft*365)/(24*365);
+        const fSleep = slY + (sleep*yearsLeft*365)/(24*365);
+        const fStudy = stY + (study*yearsLeft*365)/(24*365);
+
+        document.getElementById('fScreen').textContent = fScreen.toFixed(1);
+        document.getElementById('fSleep').textContent = fSleep.toFixed(1);
+        document.getElementById('fStudy').textContent = fStudy.toFixed(1);
+
+        let persona = 'Balanced'; let advice = 'Keep it steady.';
+        if(screen>6){ persona = 'Digital Addict'; advice = 'Reduce screen time'; }
+        if(study>5){ persona = 'Focused Achiever'; advice = 'Maintain discipline'; }
+
+        document.getElementById('persona').innerHTML = persona.includes('Addict') ? `<span class='bad'>${persona}</span>` : `<span class='good'>${persona}</span>`;
+        document.getElementById('advice').textContent = advice;
+
+        document.getElementById('usageInfo').innerHTML = `📅 You've been using phone for <b>${usageYears}</b> years`;
+
+        document.getElementById('summary').innerHTML = `
+          <h3>Summary</h3>
+          <p class='result'>You’ve used <b>${sY.toFixed(1)} years</b> on screens since age ${startAge}.</p>
+          <p class='result'>By 60, it may reach <b>${fScreen.toFixed(1)} years</b>.</p>
+        `;
+      }
+      catch(e){ alert(e); }
+    }
+
+    function resetAll(){ location.reload(); }
+  </script>
+</body>
+</html>
+
